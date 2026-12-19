@@ -1,0 +1,342 @@
+% Compile twice with pdfLaTeX. Define \FourThree for 4:3 instead of 16:9.
+\ifdefined\FourThree
+  \documentclass{beamer}
+  \newcommand{\byformat}[2]{#2}
+\else
+  \documentclass[aspectratio=169]{beamer}
+  \newcommand{\byformat}[2]{#1}
+\fi
+
+\beamertemplatenavigationsymbolsempty
+\usecolortheme{beaver}
+% Keep the classic grey title bands and use blue throughout.
+\definecolor{headingblue}{HTML}{174990}
+\setbeamercolor{titlelike}{fg=headingblue}
+\setbeamercolor{structure}{fg=headingblue}
+\setbeamercolor{alerted text}{fg=headingblue}
+\setbeamertemplate{footline}[frame number]
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb,mathtools,tikz}
+\usetikzlibrary{arrows.meta}
+\ifdefined\pdfglyphtounicode
+  \InputIfFileExists{glyphtounicode-cmr.tex}{}{}
+\fi
+
+\title{Sink vs. Diagonal Attention}
+\subtitle{Sharpened Cost Bounds and Comparison Regimes}
+\author[Dmitrii Vasilenko and Andrey Grabovoy]{\texorpdfstring{%
+  \begin{tabular}{@{}c@{\qquad}c@{}}
+    Dmitrii Vasilenko & Andrey Grabovoy\\[-1pt]
+    \footnotesize\href{mailto:vasilenko.dmitrii@phystech.edu}{vasilenko.dmitrii@phystech.edu} &
+    \footnotesize\href{mailto:grabovoy.av@phystech.edu}{grabovoy.av@phystech.edu}
+  \end{tabular}}{Dmitrii Vasilenko and Andrey Grabovoy}}
+\institute{\small Moscow Institute of Physics and Technology}
+\date{\small
+  \href{https://openreview.net/forum?id=PcyRPozsBF}{Accepted at the NeurIPS 2026 AXIOM Workshop}\\[2pt]
+  An extended version is under review at a conference}
+\hypersetup{pdftitle={Sink vs. Diagonal Attention},pdfauthor={Dmitrii Vasilenko and Andrey Grabovoy},pdfsubject={Sharpened Cost Bounds and Comparison Regimes}}
+
+\newcommand{\QK}{\mathrm{QK}}
+\newcommand{\VO}{\mathrm{VO}}
+\newcommand{\MLP}{\mathrm{MLP}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\sink}{\mathrm{sink}}
+\newcommand{\dg}{\mathrm{diag}}
+\newcommand{\ReLU}{\operatorname{ReLU}}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\definecolor{curve}{RGB}{30,91,144}
+\definecolor{axis}{RGB}{80,86,96}
+\definecolor{emptykey}{RGB}{231,234,238}
+
+% In both matrices the queries have roles BOS, D, C, D, D, C, C, D.
+% The blue cells are the four dormant queries.
+\newcommand{\keymap}[1]{%
+  \begin{tikzpicture}[x=\byformat{3.4mm}{3.13mm},y=-\byformat{3.4mm}{3.13mm},
+    every node/.style={inner sep=0pt,font=\scriptsize}]
+    \foreach \t/\role in {0/B,1/D,2/C,3/D,4/D,5/C,6/C,7/D}{
+      \node at (\t,-.98) {\t};
+      \node at (-1,\t) {\role};
+      \foreach \j in {0,...,\t}{
+        \fill[emptykey] (\j-.45,\t-.45) rectangle ++(.9,.9);
+      }
+    }
+    \foreach \t/\j in {0/0,2/1,5/4,6/5}{
+      \fill[black!87] (\j-.45,\t-.45) rectangle ++(.9,.9);
+    }
+    \foreach \t in {1,3,4,7}{
+      \fill[curve] (#1*\t-.45,\t-.45) rectangle ++(.9,.9);
+    }
+  \end{tikzpicture}}
+
+\begin{document}
+
+\begin{frame}
+  \thispagestyle{empty}
+  \maketitle
+\end{frame}
+
+\begin{frame}{Research objective}
+  \begin{block}{Question}
+    Why would an attention head read the beginning-of-sequence token
+    (BOS) when it could attend to the current token?
+  \end{block}
+  \begin{block}{Objective}
+    Compare the weight norms of two solutions to bigram backcopy.
+  \end{block}
+  \smallskip
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{\byformat{.49}{.43}\textwidth}
+      \byformat{\small}{\footnotesize}
+      \textbf{Dormant (D).} A sink reads BOS. Diagonal attention reads
+      the current token. Both must return \(2x_t\).
+
+      \medskip
+      \textbf{Copy (C).} Both read the previous token and return
+      \(x_t+x_{t-1}\). At \(t=1\), both read and double \(x_1\).
+    \end{column}
+    \begin{column}{\byformat{.49}{.56}\textwidth}
+      \centering\small
+      \begin{tabular}{@{}c@{\hspace{\byformat{7mm}{2.6mm}}}c@{}}
+        Sink & Diagonal\\[1pt]
+        \keymap{0} & \keymap{1}
+      \end{tabular}\par
+      \scriptsize Rows are queries. Columns are keys.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Problem formulation}
+  \small
+  \textbf{Inputs.} One causal head must handle all \(2^T\) sequences of roles
+  \(R_t\in\{D,C\}\). Position zero is BOS. The role and position vectors
+  are orthonormal.
+  \[
+    x_t=\sqrt{d/2}\,(h_{R_t}+p_t),\qquad R_0=0,\quad T\ge3,\quad d\ge T+4.
+  \]
+  \textbf{Hard attention.} Key \(j_t\) must beat all other keys
+  \(j\le t\) by at least \(\kappa>0\).
+  \[
+    A=W_Q^\top W_K,\qquad
+    s_{tj}=\frac{x_t^\top A x_j}{\sqrt d},\qquad
+    s_{t j_t}\ge s_{tj}+\kappa .
+  \]
+  \textbf{Block output.} Let \(B=W_OW_V\) and \(f(z)=W_2\ReLU(W_1z)\).
+  \[
+    r_t=x_t+Bx_{j_t}\ne0,\qquad
+    z_t=\sqrt d\,\frac{r_t}{\norm{r_t}_2},\qquad
+    \widehat y_t=r_t+f(z_t).
+  \]
+  \textbf{Parameter cost.} Minimize the sum of six squared Frobenius norms.
+  With balanced factors and nuclear norm \(\norm{\cdot}_*\), this gives
+  \[
+    C=2\norm A_*+2\norm B_*+\norm{W_1}_F^2+\norm{W_2}_F^2 .
+  \]
+\end{frame}
+
+\begin{frame}{The cost of diagonal routing}
+  \small
+  At positions \(t-1,t\), the preferred key changes when DD becomes CC.
+  \[
+    \text{DD}\quad s^D_{t,t}-s^D_{t,t-1}\ge\kappa,\qquad
+    \text{CC}\quad s^C_{t,t-1}-s^C_{t,t}\ge\kappa .
+  \]
+  Adding cancels the query's position term. For \(b_t=(h_D-h_C)^\top A p_t\),
+  \[
+    b_t-b_{t-1}\ge c,\qquad c=\frac{4\kappa}{\sqrt d},\qquad 2\le t\le T .
+  \]
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.43\textwidth}
+      \centering
+      \begin{tikzpicture}[x=\byformat{6.5mm}{5.05mm},y=2.55mm,>=Stealth,
+          every node/.style={font=\scriptsize,inner sep=1pt}]
+        \draw[axis,->] (.3,-3.3) -- (.3,3.8) node[above right,black] {\(b_t/c\)};
+        \draw[axis,->] (.3,0)--(7.85,0) node[right,black] {\(t\)};
+        \foreach \y in {-3,0,3} \node[left] at (.3,\y) {\(\y\)};
+        \foreach \x in {1,...,7}{
+          \draw[axis!60,thin] (\x,0)--(\x,\x-4);
+          \node[below] at (\x,-3.5) {\(\x\)};
+        }
+        \draw[curve,thick] (1,-3)--(7,3);
+        \foreach \x in {1,...,7} \fill[curve] (\x,\x-4) circle (1.7pt);
+        \draw[curve,dashed] (5,1)--(6,1)--(6,2);
+        \node[right,curve] at (6.1,1.4) {\(+1\)};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.54\textwidth}
+      The minimum occurs at equal steps centered on zero, shown for \(T=7\).
+      \[
+        \sum_{t=1}^T b_t^2\ge c^2\frac{T(T^2-1)}{12}.
+      \]
+    \end{column}
+  \end{columns}
+  \medskip
+  Since \(\norm b_2\le\sqrt2\,\norm A_*\), the routing cost satisfies
+  \[
+    C_{\QK,\dg}\ge2\norm A_*\ge
+      \frac{2\kappa}{\sqrt d}\sqrt{\frac{2T(T^2-1)}{3}} .
+  \]
+\end{frame}
+
+\begin{frame}{The MLP cost of a sink}
+  \begin{block}{Lower bound for a zero BOS update}
+    For orthonormal positions, every exact sink with \(Bx_0=0\) satisfies
+    \[
+      C_{\MLP}=\norm{W_1}_F^2+\norm{W_2}_F^2\ge2(T-1).
+    \]
+  \end{block}
+  \small
+  \textbf{Proof sketch.} Consider a sequence of dormant tokens. Each token reads
+  BOS, so attention adds zero. The MLP supplies the second copy.
+  \[
+    r_t=z_t=x_t,\qquad x_t+f(x_t)=2x_t .
+  \]
+  Subtract the mean from the columns of \(X=[x_1,\ldots,x_T]\).
+  The centered matrix \(X_c\) has \(T-1\) nonzero singular values,
+  each equal to \(\sqrt{d/2}\).
+
+  \medskip
+  The Lipschitz property of ReLU gives
+  \[
+    T-1=\frac{\norm{X_c}_*}{\norm{X_c}_{\op}}\le\frac{C_{\MLP}}{2}.
+  \]
+\end{frame}
+
+\begin{frame}{The MLP cost with an arbitrary BOS update}
+  \small
+  Every dormant token receives the same vector \(b=Bx_0\).
+  The MLP must return \(x_t-b\). Centering removes \(b\) from its outputs,
+  but RMS normalization rescales each input separately.
+
+  \medskip
+  \textbf{Reference length.}
+  Set \(u=h_D+\sqrt{2/d}\,b\) and \(s=\sqrt{1+\norm u_2^2}\). Write
+  \[
+    \frac{z_t}{\sqrt d}=\frac{u+p_t}{\norm{u+p_t}_2}
+                       =\frac{u+p_t}{s}+F_t .
+  \]
+  Orthonormality bounds the error matrix \(F=[F_1,\ldots,F_T]\)
+  and the centered inputs \(Z_c\).
+  \[
+    \norm F_F\le\frac{2\norm u_2}{1+\norm u_2^2}\le1,\qquad
+    \norm{Z_c}_{\op}\le\sqrt d\left(\frac1s+\norm F_F\right)\le2\sqrt d .
+  \]
+  \textbf{Lower bound.} Applying the centered MLP inequality gives
+  \[
+    \sqrt{d/2}\,(T-1)=\norm{X_c}_*
+    \le\frac{C_{\MLP}}2\norm{Z_c}_{\op}
+    \quad\Longrightarrow\quad C_{\MLP}\ge\frac{T-1}{\sqrt2}.
+  \]
+\end{frame}
+
+\begin{frame}{Comparison of attention costs}
+  \small
+  Compare the cost of \textbf{one full sink block} with a
+  \textbf{lower bound on diagonal routing}.
+  \begin{align*}
+    U_s &= \frac{4\kappa(T-2+2\sqrt2)}{\sqrt d}+2T+2\sqrt2(T+1),\\
+    L_d &= \frac{2\kappa}{\sqrt d}\sqrt{\frac{2T(T^2-1)}{3}} .
+  \end{align*}
+  \centering
+  \(T=128,\qquad d=132,\qquad\kappa=4\)
+
+  \smallskip
+  \begin{tikzpicture}[x=\byformat{.105mm}{.081mm},y=7.6mm,
+      every node/.style={font=\footnotesize,inner sep=0pt}]
+    \node[anchor=east] at (-26,1.56) {Sink \(U_s\)};
+    \fill[curve] (0,1.21) rectangle (179.409,1.91);
+    \fill[curve!52] (179.409,1.21) rectangle (435.409,1.91);
+    \fill[curve!20] (435.409,1.21) rectangle (800.276,1.91);
+    \node[white] at (89.7,1.56) {QK};
+    \node at (307.409,1.56) {VO};
+    \node at (617.842,1.56) {MLP};
+    \node[anchor=west] at (822,1.56) {\textbf{800.3}};
+    \node[anchor=east] at (-26,.62) {Diagonal \(L_d\)};
+    \fill[black!80] (0,.27) rectangle (823.302,.97);
+    \node[white] at (411.651,.62) {QK};
+    \node[anchor=west] at (845,.62) {\textbf{823.3}};
+    \draw[axis,thin] (0,.02)--(830,.02);
+    \foreach \x in {0,200,400,600,800}
+      \draw[axis,thin] (\x,.02)--(\x,-.09) node[below=1.6pt,black,font=\scriptsize] {\x};
+  \end{tikzpicture}
+  \[
+    C_{\sink}^\star\le U_s < L_d\le C_{\dg}^\star .
+  \]
+  \raggedright
+  Here \(C^\star\) is the infimum over feasible blocks. For \(d=T+4\) and
+  large \(T\), any fixed \(\kappa>(1+\sqrt2)\sqrt6/2\approx2.96\) suffices.
+\end{frame}
+
+% Entries and error bars are from trained_sink_blocks.csv (five seeds per length).
+\begin{frame}{MLP cost in trained blocks}
+  \centering
+  \small
+  We fixed the sink pattern and trained \(W_V,W_O,W_1,W_2\)
+  at \(d=T+4\).
+
+  \medskip
+  \begin{tikzpicture}[x=\byformat{2.35mm}{1.98mm},y=.291mm,
+      every node/.style={inner sep=1pt,font=\scriptsize}]
+    \node[anchor=south west] at (-3,104) {MLP cost};
+    \foreach \y in {0,20,40,60,80,100}{
+      \draw[axis!24,thin] (0,\y)--(33,\y);
+      \node[left=1pt] at (0,\y) {\y};
+    }
+    \draw[axis,thin] (0,100)--(0,0)--(33,0);
+    \foreach \x in {4,8,16,32}
+      \draw[axis,thin] (\x,0)--(\x,-2) node[below=1pt,black] {\x};
+    \draw[black,thick,dashed] (4,14.142)--(8,25.456)--(16,48.083)--(32,93.338);
+    \draw[axis,thick,densely dotted] (4,2.116)--(8,4.934)--(16,10.552)--(32,21.709);
+    \draw[curve,thick] (4,10.826)--(8,18.697)--(16,32.491)--(32,62.761);
+    \foreach \x/\y/\s in {4/10.826/.248,8/18.697/.090,16/32.491/.183,32/62.761/1.553}{
+      \draw[curve] (\x,\y-\s)--(\x,\y+\s);
+      \draw[curve] (\x-.36,\y-\s)--(\x+.36,\y-\s);
+      \draw[curve] (\x-.36,\y+\s)--(\x+.36,\y+\s);
+      \fill[curve] (\x,\y) circle (1.55pt);
+    }
+    \node[anchor=west] at (33.4,93.338) {Exact construction};
+    \node[anchor=west,curve] at (33.4,62.761) {\textbf{Trained}};
+    \node[anchor=west,axis] at (33.4,21.709) {Adjusted bound};
+    \node at (16.5,-19) {Context length \(T\)};
+  \end{tikzpicture}
+
+  \smallskip
+  \footnotesize
+  \begin{tabular}{@{}lcccc@{}}
+    \(T\) & 4 & 8 & 16 & 32\\ \hline
+    Five runs (mean \(\pm\) SD) & \(10.8\pm0.2\) & \(18.7\pm0.1\) & \(32.5\pm0.2\) & \(62.8\pm1.6\)\\
+    Exact construction & 14.1 & 25.5 & 48.1 & 93.3
+  \end{tabular}
+
+  \medskip
+  The dotted bound accounts for relative error on all-dormant inputs
+  (below \(0.4\%\) in all 20 runs).
+
+  \smallskip
+  \textbf{Softmax.} A stronger norm penalty did not consistently favor BOS
+  at \(T=8,16\).
+\end{frame}
+
+\begin{frame}{Conclusions}
+  \begin{enumerate}
+    \setlength{\itemsep}{\byformat{.9em}{.8em}}
+    \item \textbf{Diagonal routing.} The two roles require opposite rankings
+          of adjacent keys. The optimal query--key cost is
+          \(\Theta(\kappa T^{3/2}/\sqrt d)\).
+    \item \textbf{Sink attention.} For orthogonal positions, the MLP cost
+          grows at least linearly with \(T\) for any BOS update.
+          The optimal cost of the full block is
+          \(\Theta(T+\kappa T/\sqrt d)\).
+    \item \textbf{Comparison.} At \(d=T+4\), a fixed margin above \(2.96\)
+          makes a sink cheaper than every diagonal solution for large \(T\).
+          These bounds do not predict which pattern training selects.
+  \end{enumerate}
+  \medskip
+  {\scriptsize
+    \href{https://openreview.net/pdf?id=PcyRPozsBF}{Vasilenko and Grabovoy (AXIOM 2026)}
+    and subsequent work.\byformat{\space}{\par}%
+    Task from \href{https://arxiv.org/abs/2605.08453}{S\'uken\'ik et al. (2026)}.\par}
+\end{frame}
+
+\end{document}

@@ -1,0 +1,30 @@
+T=  4 seed=0  C_MLP=  10.803  C_VO=   4.393  mse=5.32e-06  rel.err(dormant)=7.43e-04  Theorem 3.3 bound=  2.116  holds=True
+T=  4 seed=1  C_MLP=  10.954  C_VO=   4.213  mse=5.60e-06  rel.err(dormant)=7.20e-04  Theorem 3.3 bound=  2.116  holds=True
+T=  4 seed=2  C_MLP=  11.164  C_VO=   3.976  mse=6.36e-06  rel.err(dormant)=6.90e-04  Theorem 3.3 bound=  2.117  holds=True
+T=  4 seed=3  C_MLP=  10.696  C_VO=   4.357  mse=4.56e-06  rel.err(dormant)=7.37e-04  Theorem 3.3 bound=  2.116  holds=True
+T=  4 seed=4  C_MLP=  10.512  C_VO=   4.627  mse=5.89e-06  rel.err(dormant)=7.38e-04  Theorem 3.3 bound=  2.116  holds=True
+T=  8 seed=0  C_MLP=  18.570  C_VO=   9.260  mse=7.36e-06  rel.err(dormant)=1.08e-03  Theorem 3.3 bound=  4.934  holds=True
+T=  8 seed=1  C_MLP=  18.651  C_VO=   9.270  mse=7.96e-06  rel.err(dormant)=1.06e-03  Theorem 3.3 bound=  4.934  holds=True
+T=  8 seed=2  C_MLP=  18.706  C_VO=   9.115  mse=8.03e-06  rel.err(dormant)=1.08e-03  Theorem 3.3 bound=  4.934  holds=True
+T=  8 seed=3  C_MLP=  18.765  C_VO=   9.139  mse=8.88e-06  rel.err(dormant)=1.10e-03  Theorem 3.3 bound=  4.934  holds=True
+T=  8 seed=4  C_MLP=  18.795  C_VO=   9.061  mse=7.37e-06  rel.err(dormant)=1.08e-03  Theorem 3.3 bound=  4.934  holds=True
+T= 16 seed=0  C_MLP=  32.320  C_VO=  18.931  mse=1.55e-05  rel.err(dormant)=1.80e-03  Theorem 3.3 bound= 10.552  holds=True
+T= 16 seed=1  C_MLP=  32.466  C_VO=  18.699  mse=1.90e-05  rel.err(dormant)=1.80e-03  Theorem 3.3 bound= 10.552  holds=True
+T= 16 seed=2  C_MLP=  32.802  C_VO=  18.709  mse=1.43e-05  rel.err(dormant)=1.78e-03  Theorem 3.3 bound= 10.552  holds=True
+T= 16 seed=3  C_MLP=  32.429  C_VO=  18.757  mse=2.03e-05  rel.err(dormant)=1.81e-03  Theorem 3.3 bound= 10.552  holds=True
+T= 16 seed=4  C_MLP=  32.436  C_VO=  18.812  mse=1.88e-05  rel.err(dormant)=1.83e-03  Theorem 3.3 bound= 10.551  holds=True
+T= 32 seed=0  C_MLP=  64.587  C_VO=  29.767  mse=5.02e-05  rel.err(dormant)=3.42e-03  Theorem 3.3 bound= 21.707  holds=True
+T= 32 seed=1  C_MLP=  62.565  C_VO=  31.585  mse=4.29e-05  rel.err(dormant)=3.34e-03  Theorem 3.3 bound= 21.712  holds=True
+T= 32 seed=2  C_MLP=  63.512  C_VO=  31.009  mse=4.32e-05  rel.err(dormant)=3.40e-03  Theorem 3.3 bound= 21.708  holds=True
+T= 32 seed=3  C_MLP=  62.770  C_VO=  31.508  mse=5.27e-05  rel.err(dormant)=3.43e-03  Theorem 3.3 bound= 21.707  holds=True
+T= 32 seed=4  C_MLP=  60.370  C_VO=  34.662  mse=4.48e-05  rel.err(dormant)=3.39e-03  Theorem 3.3 bound= 21.710  holds=True
+
+Summary over seeds (std = sample standard deviation)
+   T  runs  C_MLP mean    std  construction  cheaper by  max rel.err  Theorem 3.3 bound holds
+   4     5      10.826  0.248        14.142       23.5%     7.43e-04  5 of 5
+   8     5      18.697  0.090        25.456       26.5%     1.10e-03  5 of 5
+  16     5      32.491  0.183        48.083       32.4%     1.83e-03  5 of 5
+  32     5      62.761  1.553        93.338       32.8%     3.43e-03  5 of 5
+least-squares line through the means: 3.494 + 1.8466 T, largest residual 0.550
+
+wrote results/trained_sink_blocks.csv
