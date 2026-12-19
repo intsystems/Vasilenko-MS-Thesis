@@ -23,7 +23,7 @@ to produce a different update at each dormant position.
 
 ## Presentation and experiments
 
-The [nine-slide presentation](slides/main.pdf) covers both papers.
+The [11-slide presentation](slides/main.pdf) covers both papers.
 The [Beamer source](slides/main.tex) compiles with two runs of pdfLaTeX.
 All diagrams are drawn in TikZ.
 
